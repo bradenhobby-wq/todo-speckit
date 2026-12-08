@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 auth and Feature 2 list CRUD are implemented.
+**Status:** Feature 1 auth, Feature 2 list CRUD, and Feature 3 todo items are implemented.
 
 Base path: `/todo` (see `backend/server.js`).
 
@@ -19,7 +19,11 @@ Authenticated routes require `Authorization: Bearer <token>`. The token is a JWT
 | `GET` | `/todo/lists` | Yes | Lists owned by `req.user.id`, ordered by name |
 | `POST` | `/todo/lists` | Yes | Create a list owned by `req.user.id` |
 | `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the caller |
-| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the caller |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the caller and its todos |
+| `GET` | `/todo/lists/:listId/todos` | Yes | Todos in an owned list |
+| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
+| `PUT` | `/todo/todos/:id` | Yes | Update an owned todo title and/or `completed` |
+| `DELETE` | `/todo/todos/:id` | Yes | Delete an owned todo |
 
 ### Register / login success
 
@@ -93,6 +97,39 @@ Body: `{ "name": "Shopping" }`. `name` is trimmed. Ownership does not change.
 | Non-numeric `listId` | 400 | `Invalid list id.` |
 | Missing or unowned list | 404 | `List with id=<id> not found.` |
 
+Deleting a list also deletes its todos.
+
+### `GET /todo/lists/:listId/todos`
+
+`200` with todos for that owned list: `{ id, listId, title, completed, userId, createdAt, updatedAt }`. Order is incomplete first, then `createdAt` ascending. An unowned or missing list is `404` with `{ "message": "List with id=<id> not found." }`.
+
+### `POST /todo/lists/:listId/todos`
+
+Body: `{ "title": "Buy milk" }`. `title` is trimmed. `userId`, `listId`, and `completed` in the body are ignored. The saved row uses the URL list, `req.user.id`, and `completed: false`.
+
+`201` with the created todo. An unowned or missing parent list is `404`.
+
+### `PUT /todo/todos/:id`
+
+Body may include `title` and/or `completed` (`true` or `false`). `title` is trimmed. `listId` and `userId` do not change.
+
+`200` with the updated todo.
+
+### `DELETE /todo/todos/:id`
+
+`200` with `{ "message": "Todo deleted." }`.
+
+### Todo errors
+
+| Case | Status | Message |
+|------|--------|---------|
+| Empty or whitespace todo title | 400 | `Todo title is required.` |
+| Title longer than 255 characters | 400 | `Todo title must be 255 characters or fewer.` |
+| `completed` is not a boolean | 400 | `Completed must be true or false.` |
+| Non-numeric todo id | 400 | `Invalid todo id.` |
+| Missing or unowned todo | 404 | `Todo with id=<id> not found.` |
+| Missing or unowned parent list | 404 | `List with id=<id> not found.` |
+
 ## Feature provenance
 
 | Area | Introduced |
@@ -100,4 +137,5 @@ Body: `{ "name": "Shopping" }`. `name` is trimmed. Ownership does not change.
 | Register, login, logout, session bearer auth | Feature 1 |
 | Scoped `GET /todo/lists` (ownership proof for auth) | Feature 1 |
 | List create, rename, and delete | Feature 2 |
+| Todo items on an owned list | Feature 3 |
 | Health check | Starter shell |

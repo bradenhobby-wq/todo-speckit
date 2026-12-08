@@ -46,8 +46,17 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Rename and delete use `getAccessibleListOrNull`; another user's list is `404`, never `403` | `authorization.js` | Feature 2 |
 | List names are trimmed; empty names are `400` **List name is required.** | API and dashboard dialogs | Feature 2 |
 | Names longer than 100 characters are `400` **List name must be 100 characters or fewer.** | API; dashboard shows the message in an error alert | Feature 2 |
-| The home route is one lists view: **My Lists**, **+ New List**, row **Edit list** / **Delete list** actions | `Dashboard.vue` | Feature 2 |
+| The home route is one lists view: **My Lists**, **+ New List**, row **View items**, **Edit list**, and **Delete list** actions | `Dashboard.vue` | Feature 2, items in Feature 3 |
 | Zero lists shows **No lists yet. Create your first list.** | `Dashboard.vue` | Feature 2 |
+| **Items** opens one dialog titled **{list name} — Items** for that row only | `Dashboard.vue` | Feature 3 |
+| **+ Add Item** and the add-item form exist only inside the items dialog | `Dashboard.vue` | Feature 3 |
+| New todos start incomplete; titles are trimmed; empty titles are **Todo title is required.** | API and add/edit dialogs | Feature 3 |
+| Titles longer than 255 characters are `400` **Todo title must be 255 characters or fewer.** | API | Feature 3 |
+| Todos are ordered incomplete first, then oldest `createdAt` | `todo.controller.js` | Feature 3 |
+| Checking a todo sets `completed`; a completed title is struck through | `PUT /todo/todos/:id` and `.todo-title--complete` | Feature 3 |
+| An empty items dialog shows **No todos in this list yet.** | `Dashboard.vue` | Feature 3 |
+| Another user's list or todo is `404`, never `403` | `getAccessibleListOrNull`, `getAccessibleTodoOrNull` | Feature 3 |
+| Deleting a list deletes its todos | list `onDelete: CASCADE` | Feature 3 |
 | Missing or expired token on a protected route is `401` | `authenticate` | Feature 1 |
 
 ## Feature provenance
@@ -57,3 +66,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Registration, session, route guard, auth copy | Feature 1 |
 | List read isolation | Feature 1 |
 | List create, rename, delete, and the lists dashboard | Feature 2 |
+| Todo items, completion, and list-delete cascade | Feature 3 |

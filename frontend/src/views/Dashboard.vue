@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import listServices from "../services/listServices.js";
+import todoServices from "../services/todoServices.js";
 
 const lists = ref([]);
 const loading = ref(true);
@@ -25,9 +26,43 @@ const deleteError = ref("");
 const deleting = ref(false);
 
 const nameRules = [(value) => !!value?.trim() || "List name is required."];
+const titleRules = [(value) => !!value?.trim() || "Todo title is required."];
+
+const itemsOpen = ref(false);
+const itemsList = ref(null);
+const todos = ref([]);
+const itemsLoading = ref(false);
+const itemsError = ref("");
+
+const addTodoOpen = ref(false);
+const addTodoTitle = ref("");
+const addTodoError = ref("");
+const addTodoForm = ref(null);
+const addingTodo = ref(false);
+
+const editTodoOpen = ref(false);
+const editTodoTitle = ref("");
+const editTodoError = ref("");
+const editTodoForm = ref(null);
+const editTodoTarget = ref(null);
+const savingTodo = ref(false);
+
+const deleteTodoOpen = ref(false);
+const deleteTodoTarget = ref(null);
+const deleteTodoError = ref("");
+const deletingTodo = ref(false);
 
 function sortLists(rows) {
   return [...rows].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function sortTodos(rows) {
+  return [...rows].sort((a, b) => {
+    if (a.completed !== b.completed) {
+      return a.completed ? 1 : -1;
+    }
+    return new Date(a.createdAt) - new Date(b.createdAt);
+  });
 }
 
 function apiMessage(error, fallback) {
@@ -126,6 +161,118 @@ async function confirmDelete() {
   }
 }
 
+async function openItems(list) {
+  itemsList.value = list;
+  itemsOpen.value = true;
+  todos.value = [];
+  itemsError.value = "";
+  itemsLoading.value = true;
+  try {
+    const response = await todoServices.getTodos(list.id);
+    todos.value = response.data;
+  } catch (error) {
+    itemsError.value = apiMessage(error, "Unable to load todos.");
+  } finally {
+    itemsLoading.value = false;
+  }
+}
+
+function closeItems() {
+  itemsOpen.value = false;
+  addTodoOpen.value = false;
+  editTodoOpen.value = false;
+  deleteTodoOpen.value = false;
+}
+
+function openAddTodo() {
+  addTodoTitle.value = "";
+  addTodoError.value = "";
+  addTodoOpen.value = true;
+}
+
+async function confirmAddTodo() {
+  addTodoError.value = "";
+  const { valid } = await addTodoForm.value.validate();
+  if (!valid) {
+    return;
+  }
+
+  addingTodo.value = true;
+  try {
+    const response = await todoServices.createTodo(itemsList.value.id, {
+      title: addTodoTitle.value.trim(),
+    });
+    todos.value = sortTodos([...todos.value, response.data]);
+    addTodoOpen.value = false;
+  } catch (error) {
+    addTodoError.value = apiMessage(error, "Unable to add todo.");
+  } finally {
+    addingTodo.value = false;
+  }
+}
+
+async function setCompleted(todo, completed) {
+  itemsError.value = "";
+  try {
+    const response = await todoServices.updateTodo(todo.id, { completed });
+    todos.value = sortTodos(
+      todos.value.map((row) => (row.id === response.data.id ? response.data : row))
+    );
+  } catch (error) {
+    itemsError.value = apiMessage(error, "Unable to update todo.");
+  }
+}
+
+function openEditTodo(todo) {
+  editTodoTarget.value = todo;
+  editTodoTitle.value = todo.title;
+  editTodoError.value = "";
+  editTodoOpen.value = true;
+}
+
+async function confirmEditTodo() {
+  editTodoError.value = "";
+  const { valid } = await editTodoForm.value.validate();
+  if (!valid) {
+    return;
+  }
+
+  savingTodo.value = true;
+  try {
+    const response = await todoServices.updateTodo(editTodoTarget.value.id, {
+      title: editTodoTitle.value.trim(),
+    });
+    todos.value = sortTodos(
+      todos.value.map((row) => (row.id === response.data.id ? response.data : row))
+    );
+    editTodoOpen.value = false;
+  } catch (error) {
+    editTodoError.value = apiMessage(error, "Unable to update todo.");
+  } finally {
+    savingTodo.value = false;
+  }
+}
+
+function openDeleteTodo(todo) {
+  deleteTodoTarget.value = todo;
+  deleteTodoError.value = "";
+  deleteTodoOpen.value = true;
+}
+
+async function confirmDeleteTodo() {
+  deleteTodoError.value = "";
+  deletingTodo.value = true;
+  try {
+    await todoServices.deleteTodo(deleteTodoTarget.value.id);
+    todos.value = todos.value.filter((row) => row.id !== deleteTodoTarget.value.id);
+    deleteTodoOpen.value = false;
+  } catch (error) {
+    deleteTodoError.value = apiMessage(error, "Unable to delete todo.");
+  } finally {
+    deletingTodo.value = false;
+  }
+}
+
 onMounted(loadLists);
 </script>
 
@@ -166,6 +313,12 @@ onMounted(loadLists);
                 :title="list.name"
               >
                 <template #append>
+                  <v-btn
+                    icon="mdi-format-list-bulleted"
+                    size="small"
+                    :aria-label="`View items for ${list.name}`"
+                    @click="openItems(list)"
+                  />
                   <v-btn
                     icon="mdi-pencil"
                     size="small"
@@ -287,4 +440,173 @@ onMounted(loadLists);
       </v-card-actions>
     </v-card>
   </v-dialog>
+
+  <v-dialog v-model="itemsOpen" max-width="640">
+    <v-card>
+      <v-card-item>
+        <v-card-title>{{ itemsList?.name }} — Items</v-card-title>
+        <template #append>
+          <v-btn
+            color="primary"
+            variant="elevated"
+            class="oc-cta"
+            @click="openAddTodo"
+          >
+            + Add Item
+          </v-btn>
+        </template>
+      </v-card-item>
+      <v-card-text>
+        <v-alert v-if="itemsError" type="error" class="mb-4">
+          {{ itemsError }}
+        </v-alert>
+        <v-progress-linear v-if="itemsLoading" indeterminate />
+        <p v-else-if="todos.length === 0">No todos in this list yet.</p>
+        <v-list v-else>
+          <v-list-item v-for="todo in todos" :key="todo.id">
+            <template #prepend>
+              <v-checkbox
+                :model-value="todo.completed"
+                density="compact"
+                hide-details
+                :aria-label="`Completed: ${todo.title}`"
+                @update:model-value="(value) => setCompleted(todo, value)"
+              />
+            </template>
+            <v-list-item-title>
+              <span :class="{ 'todo-title--complete': todo.completed }">
+                {{ todo.title }}
+              </span>
+            </v-list-item-title>
+            <template #append>
+              <v-btn
+                icon="mdi-pencil"
+                size="small"
+                aria-label="Edit todo"
+                @click="openEditTodo(todo)"
+              />
+              <v-btn
+                icon="mdi-delete"
+                size="small"
+                aria-label="Delete todo"
+                @click="openDeleteTodo(todo)"
+              />
+            </template>
+          </v-list-item>
+        </v-list>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="secondary" variant="text" @click="closeItems">Close</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="addTodoOpen" max-width="480">
+    <v-card>
+      <v-card-item>
+        <v-card-title>Add item</v-card-title>
+      </v-card-item>
+      <v-card-text>
+        <v-alert v-if="addTodoError" type="error" class="mb-4">
+          {{ addTodoError }}
+        </v-alert>
+        <v-form ref="addTodoForm" @submit.prevent="confirmAddTodo">
+          <v-text-field
+            v-model="addTodoTitle"
+            label="Todo title"
+            name="todoTitle"
+            :rules="titleRules"
+          />
+        </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="secondary" variant="text" @click="addTodoOpen = false">
+          Cancel
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="elevated"
+          class="oc-cta"
+          :loading="addingTodo"
+          @click="confirmAddTodo"
+        >
+          Add
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="editTodoOpen" max-width="480">
+    <v-card>
+      <v-card-item>
+        <v-card-title>Edit item</v-card-title>
+      </v-card-item>
+      <v-card-text>
+        <v-alert v-if="editTodoError" type="error" class="mb-4">
+          {{ editTodoError }}
+        </v-alert>
+        <v-form ref="editTodoForm" @submit.prevent="confirmEditTodo">
+          <v-text-field
+            v-model="editTodoTitle"
+            label="Todo title"
+            name="editTodoTitle"
+            :rules="titleRules"
+          />
+        </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="secondary" variant="text" @click="editTodoOpen = false">
+          Cancel
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="elevated"
+          class="oc-cta"
+          :loading="savingTodo"
+          @click="confirmEditTodo"
+        >
+          Save
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="deleteTodoOpen" max-width="480">
+    <v-card>
+      <v-card-item>
+        <v-card-title>Delete item</v-card-title>
+      </v-card-item>
+      <v-card-text>
+        <v-alert v-if="deleteTodoError" type="error" class="mb-4">
+          {{ deleteTodoError }}
+        </v-alert>
+        Delete {{ deleteTodoTarget?.title }}?
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="secondary" variant="text" @click="deleteTodoOpen = false">
+          Cancel
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="elevated"
+          class="oc-cta"
+          :loading="deletingTodo"
+          @click="confirmDeleteTodo"
+        >
+          Delete
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
+
+<style scoped>
+.todo-title--complete {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+</style>

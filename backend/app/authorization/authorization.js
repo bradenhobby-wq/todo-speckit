@@ -4,6 +4,7 @@ import logger from "../config/logger.js";
 const Session = db.session;
 const User = db.user;
 const List = db.list;
+const Todo = db.todo;
 const Op = db.Sequelize.Op;
 
 /**
@@ -13,6 +14,17 @@ const Op = db.Sequelize.Op;
 export const getAccessibleListOrNull = async (req, listId) => {
   const row = await List.findOne({
     where: { id: listId, userId: req.user.id },
+  });
+  return row ?? null;
+};
+
+/**
+ * Load a todo only when it belongs to the authenticated user.
+ * Missing and unowned ids both return null so callers can respond 404.
+ */
+export const getAccessibleTodoOrNull = async (req, todoId) => {
+  const row = await Todo.findOne({
+    where: { id: todoId, userId: req.user.id },
   });
   return row ?? null;
 };
