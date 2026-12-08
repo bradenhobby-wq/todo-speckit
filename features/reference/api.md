@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Features 1–4 are implemented: auth, lists, todos, and self-only profile updates.
+**Status:** Features 1–5 are implemented: auth, lists, todos, self-only profile updates, and optional todo due dates.
 
 Base path: `/todo` (see `backend/server.js`).
 
@@ -22,7 +22,7 @@ Authenticated routes require `Authorization: Bearer <token>`. The token is a JWT
 | `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the caller and its todos |
 | `GET` | `/todo/lists/:listId/todos` | Yes | Todos in an owned list |
 | `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
-| `PUT` | `/todo/todos/:id` | Yes | Update an owned todo title and/or `completed` |
+| `PUT` | `/todo/todos/:id` | Yes | Update an owned todo title, `completed`, and/or `dueDate` |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete an owned todo |
 | `GET` | `/todo/users/:id` | Yes | Authenticated user's own profile |
 | `PUT` | `/todo/users/:id` | Yes | Update the authenticated user's own profile |
@@ -103,17 +103,17 @@ Deleting a list also deletes its todos.
 
 ### `GET /todo/lists/:listId/todos`
 
-`200` with todos for that owned list: `{ id, listId, title, completed, userId, createdAt, updatedAt }`. Order is incomplete first, then `createdAt` ascending. An unowned or missing list is `404` with `{ "message": "List with id=<id> not found." }`.
+`200` with todos for that owned list: `{ id, listId, title, completed, dueDate, userId, createdAt, updatedAt }`. `dueDate` is `YYYY-MM-DD` or `null`. Order is incomplete first, then `createdAt` ascending. An unowned or missing list is `404` with `{ "message": "List with id=<id> not found." }`.
 
 ### `POST /todo/lists/:listId/todos`
 
-Body: `{ "title": "Buy milk" }`. `title` is trimmed. `userId`, `listId`, and `completed` in the body are ignored. The saved row uses the URL list, `req.user.id`, and `completed: false`.
+Body: `{ "title": "Buy milk", "dueDate": "2026-07-15" }`. `dueDate` is optional; omit it or send `null` to store no due date. `title` is trimmed. `userId`, `listId`, and `completed` in the body are ignored. The saved row uses the URL list, `req.user.id`, and `completed: false`.
 
 `201` with the created todo. An unowned or missing parent list is `404`.
 
 ### `PUT /todo/todos/:id`
 
-Body may include `title` and/or `completed` (`true` or `false`). `title` is trimmed. `listId` and `userId` do not change.
+Body may include `title`, `completed` (`true` or `false`), and/or `dueDate` (`YYYY-MM-DD` or `null`). `title` is trimmed. Omitting `dueDate` leaves the stored date unchanged. `dueDate: null` clears it. `listId` and `userId` do not change.
 
 `200` with the updated todo.
 
@@ -128,6 +128,7 @@ Body may include `title` and/or `completed` (`true` or `false`). `title` is trim
 | Empty or whitespace todo title | 400 | `Todo title is required.` |
 | Title longer than 255 characters | 400 | `Todo title must be 255 characters or fewer.` |
 | `completed` is not a boolean | 400 | `Completed must be true or false.` |
+| `dueDate` is not `null` or `YYYY-MM-DD` | 400 | `Due date must be a valid date in YYYY-MM-DD format.` |
 | Non-numeric todo id | 400 | `Invalid todo id.` |
 | Missing or unowned todo | 404 | `Todo with id=<id> not found.` |
 | Missing or unowned parent list | 404 | `List with id=<id> not found.` |
@@ -165,5 +166,6 @@ Body: `fName`, `lName`, `email`, `username`, and optional `password`. Names and 
 | Scoped `GET /todo/lists` (ownership proof for auth) | Feature 1 |
 | List create, rename, and delete | Feature 2 |
 | Todo items on an owned list | Feature 3 |
+| Optional todo `dueDate` | Feature 5 |
 | Self-only profile read and update | Feature 4 |
 | Health check | Starter shell |

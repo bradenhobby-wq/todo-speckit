@@ -58,6 +58,8 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | New todos start incomplete; titles are trimmed; empty titles are **Todo title is required.** | API and add/edit dialogs | Feature 3 |
 | Titles longer than 255 characters are `400` **Todo title must be 255 characters or fewer.** | API | Feature 3 |
 | Todos are ordered incomplete first, then oldest `createdAt` | `todo.controller.js` | Feature 3 |
+| `dueDate` is optional `YYYY-MM-DD` or `null`. Omit it on create to store `null`. Omit it on update to leave the stored date. `null` clears it. Invalid values are `400` **Due date must be a valid date in YYYY-MM-DD format.** | `todo.controller.js` | Feature 5 |
+| A set due date is shown as `Mon D, YYYY` (for example Jul 15, 2026). An incomplete todo whose date is before today in the local calendar uses `.todo-due--overdue`. Completed todos do not. | `Dashboard.vue` | Feature 5 |
 | Checking a todo sets `completed`; a completed title is struck through | `PUT /todo/todos/:id` and `.todo-title--complete` | Feature 3 |
 | An empty items dialog shows **No todos in this list yet.** | `Dashboard.vue` | Feature 3 |
 | Another user's list or todo is `404`, never `403` | `getAccessibleListOrNull`, `getAccessibleTodoOrNull` | Feature 3 |
@@ -72,4 +74,5 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | List read isolation | Feature 1 |
 | List create, rename, delete, and the lists dashboard | Feature 2 |
 | Todo items, completion, and list-delete cascade | Feature 3 |
+| Optional due dates and overdue styling | Feature 5 |
 | Profile dropdown, edit profile, and single logout entry | Feature 4 |

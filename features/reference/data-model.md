@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 identity tables, Feature 2 `lists`, Feature 3 `todos`, and Feature 4 profile updates on `users`.
+**Status:** Feature 1 identity tables, Feature 2 `lists`, Feature 3 `todos`, Feature 4 profile updates on `users`, and Feature 5 optional `todos.dueDate`.
 
 ## Tables
 
@@ -52,6 +52,7 @@ Profile updates change `fName`, `lName`, `email`, and `username` on this table. 
 | `listId` | INTEGER FK | Required; references `lists.id`; cascade on list delete |
 | `title` | STRING(255) | Required; trimmed; max 255 |
 | `completed` | BOOLEAN | Required; default `false` |
+| `dueDate` | DATEONLY | Nullable; optional calendar date `YYYY-MM-DD`; `null` when unset |
 | `userId` | INTEGER FK | Required; references `users.id`; set from `req.user.id` on create |
 | `createdAt` | DATE | Sequelize timestamp |
 | `updatedAt` | DATE | Sequelize timestamp |
@@ -71,4 +72,5 @@ Profile updates change `fName`, `lName`, `email`, and `username` on this table. 
 | `lists` schema and owner read | Feature 1 |
 | List create, rename, and delete | Feature 2 |
 | `todos` | Feature 3 |
+| Todo `dueDate` | Feature 5 |
 | Profile updates on `users` | Feature 4 |

@@ -481,3 +481,184 @@ describe("Feature 3 — Todo List Item Management", () => {
     });
   });
 });
+
+function localDateOffset(days) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+describe("Feature 5 — Todo Due Date", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listServices.getLists.mockResolvedValue({
+      data: [{ id: 1, name: "Groceries", userId: 1 }],
+    });
+    todoServices.getTodos.mockResolvedValue({ data: [] });
+  });
+
+  describe("US-5.1 — Set a due date when creating a todo", () => {
+    it("User adds a todo with a due date", async () => {
+      todoServices.createTodo.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: "2026-07-15",
+          userId: 1,
+          createdAt: "2026-07-02T12:05:00.000Z",
+        },
+      });
+
+      const wrapper = await mountDashboard();
+      await wrapper.find('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      await exactButton(wrapper, "+ Add Item").trigger("click");
+      await wrapper.find('input[name="todoTitle"]').setValue("Buy milk");
+      await wrapper.find('input[name="todoDueDate"]').setValue("2026-07-15");
+      await exactButton(wrapper, "Add").trigger("click");
+      await flushPromises();
+
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, {
+        title: "Buy milk",
+        dueDate: "2026-07-15",
+      });
+      expect(wrapper.text()).toContain("Jul 15, 2026");
+    });
+  });
+
+  describe("US-5.3 — Edit or clear a due date", () => {
+    it("User sets a due date when editing a todo", async () => {
+      todoServices.getTodos.mockResolvedValue({
+        data: [
+          {
+            id: 10,
+            listId: 1,
+            title: "Buy milk",
+            completed: false,
+            dueDate: null,
+            createdAt: "2026-07-02T12:00:00.000Z",
+          },
+        ],
+      });
+      todoServices.updateTodo.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: "2026-07-20",
+          createdAt: "2026-07-02T12:00:00.000Z",
+        },
+      });
+
+      const wrapper = await mountDashboard();
+      await wrapper.find('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      await wrapper.find('[aria-label="Edit todo"]').trigger("click");
+      await wrapper.find('input[name="editTodoDueDate"]').setValue("2026-07-20");
+      await exactButton(wrapper, "Save").trigger("click");
+      await flushPromises();
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: "2026-07-20",
+      });
+      expect(wrapper.text()).toContain("Jul 20, 2026");
+    });
+
+    it("User clears a due date when editing a todo", async () => {
+      todoServices.getTodos.mockResolvedValue({
+        data: [
+          {
+            id: 10,
+            listId: 1,
+            title: "Buy milk",
+            completed: false,
+            dueDate: "2026-07-20",
+            createdAt: "2026-07-02T12:00:00.000Z",
+          },
+        ],
+      });
+      todoServices.updateTodo.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: null,
+          createdAt: "2026-07-02T12:00:00.000Z",
+        },
+      });
+
+      const wrapper = await mountDashboard();
+      await wrapper.find('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("Jul 20, 2026");
+
+      await wrapper.find('[aria-label="Edit todo"]').trigger("click");
+      await wrapper.find('input[name="editTodoDueDate"]').setValue("");
+      await exactButton(wrapper, "Save").trigger("click");
+      await flushPromises();
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: null,
+      });
+      expect(wrapper.text()).not.toContain("Jul 20, 2026");
+    });
+  });
+
+  describe("US-5.4 — Spot overdue todos", () => {
+    it("Incomplete todo past due date is styled as overdue", async () => {
+      const dueDate = localDateOffset(-1);
+      todoServices.getTodos.mockResolvedValue({
+        data: [
+          {
+            id: 10,
+            listId: 1,
+            title: "Buy milk",
+            completed: false,
+            dueDate,
+            createdAt: "2026-07-02T12:00:00.000Z",
+          },
+        ],
+      });
+
+      const wrapper = await mountDashboard();
+      await wrapper.find('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find(".todo-due--overdue").exists()).toBe(true);
+    });
+
+    it("Completed todo past due date is not styled as overdue", async () => {
+      const dueDate = localDateOffset(-1);
+      todoServices.getTodos.mockResolvedValue({
+        data: [
+          {
+            id: 10,
+            listId: 1,
+            title: "Buy milk",
+            completed: true,
+            dueDate,
+            createdAt: "2026-07-02T12:00:00.000Z",
+          },
+        ],
+      });
+
+      const wrapper = await mountDashboard();
+      await wrapper.find('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      expect(wrapper.text()).toContain("Buy milk");
+      expect(wrapper.find(".todo-due--overdue").exists()).toBe(false);
+      expect(wrapper.find(".todo-title--complete").exists()).toBe(true);
+    });
+  });
+});

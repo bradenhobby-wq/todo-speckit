@@ -27,6 +27,14 @@ const deleting = ref(false);
 
 const nameRules = [(value) => !!value?.trim() || "List name is required."];
 const titleRules = [(value) => !!value?.trim() || "Todo title is required."];
+const dueDateRules = [
+  (value) =>
+    !value ||
+    isCalendarDate(value) ||
+    "Due date must be a valid date in YYYY-MM-DD format.",
+];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const itemsOpen = ref(false);
 const itemsList = ref(null);
@@ -36,12 +44,14 @@ const itemsError = ref("");
 
 const addTodoOpen = ref(false);
 const addTodoTitle = ref("");
+const addTodoDue = ref("");
 const addTodoError = ref("");
 const addTodoForm = ref(null);
 const addingTodo = ref(false);
 
 const editTodoOpen = ref(false);
 const editTodoTitle = ref("");
+const editTodoDue = ref("");
 const editTodoError = ref("");
 const editTodoForm = ref(null);
 const editTodoTarget = ref(null);
@@ -51,6 +61,37 @@ const deleteTodoOpen = ref(false);
 const deleteTodoTarget = ref(null);
 const deleteTodoError = ref("");
 const deletingTodo = ref(false);
+
+function isCalendarDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function formatDueDate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+function isOverdue(todo) {
+  if (todo.completed || !todo.dueDate || !isCalendarDate(todo.dueDate)) {
+    return false;
+  }
+
+  const [year, month, day] = todo.dueDate.split("-").map(Number);
+  const due = new Date(year, month - 1, day);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return due < today;
+}
 
 function sortLists(rows) {
   return [...rows].sort((a, b) => a.name.localeCompare(b.name));
@@ -186,6 +227,7 @@ function closeItems() {
 
 function openAddTodo() {
   addTodoTitle.value = "";
+  addTodoDue.value = "";
   addTodoError.value = "";
   addTodoOpen.value = true;
 }
@@ -199,9 +241,11 @@ async function confirmAddTodo() {
 
   addingTodo.value = true;
   try {
-    const response = await todoServices.createTodo(itemsList.value.id, {
-      title: addTodoTitle.value.trim(),
-    });
+    const payload = { title: addTodoTitle.value.trim() };
+    if (addTodoDue.value) {
+      payload.dueDate = addTodoDue.value;
+    }
+    const response = await todoServices.createTodo(itemsList.value.id, payload);
     todos.value = sortTodos([...todos.value, response.data]);
     addTodoOpen.value = false;
   } catch (error) {
@@ -226,6 +270,7 @@ async function setCompleted(todo, completed) {
 function openEditTodo(todo) {
   editTodoTarget.value = todo;
   editTodoTitle.value = todo.title;
+  editTodoDue.value = todo.dueDate || "";
   editTodoError.value = "";
   editTodoOpen.value = true;
 }
@@ -239,9 +284,13 @@ async function confirmEditTodo() {
 
   savingTodo.value = true;
   try {
-    const response = await todoServices.updateTodo(editTodoTarget.value.id, {
-      title: editTodoTitle.value.trim(),
-    });
+    const payload = { title: editTodoTitle.value.trim() };
+    const nextDue = editTodoDue.value || null;
+    const previousDue = editTodoTarget.value.dueDate || null;
+    if (nextDue !== previousDue) {
+      payload.dueDate = nextDue;
+    }
+    const response = await todoServices.updateTodo(editTodoTarget.value.id, payload);
     todos.value = sortTodos(
       todos.value.map((row) => (row.id === response.data.id ? response.data : row))
     );
@@ -478,6 +527,11 @@ onMounted(loadLists);
                 {{ todo.title }}
               </span>
             </v-list-item-title>
+            <v-list-item-subtitle v-if="todo.dueDate">
+              <span :class="{ 'todo-due--overdue': isOverdue(todo) }">
+                {{ formatDueDate(todo.dueDate) }}
+              </span>
+            </v-list-item-subtitle>
             <template #append>
               <v-btn
                 icon="mdi-pencil"
@@ -518,6 +572,13 @@ onMounted(loadLists);
             name="todoTitle"
             :rules="titleRules"
           />
+          <v-text-field
+            v-model="addTodoDue"
+            label="Due date"
+            name="todoDueDate"
+            type="date"
+            :rules="dueDateRules"
+          />
         </v-form>
       </v-card-text>
       <v-card-actions>
@@ -553,6 +614,13 @@ onMounted(loadLists);
             label="Todo title"
             name="editTodoTitle"
             :rules="titleRules"
+          />
+          <v-text-field
+            v-model="editTodoDue"
+            label="Due date"
+            name="editTodoDueDate"
+            type="date"
+            :rules="dueDateRules"
           />
         </v-form>
       </v-card-text>
@@ -608,5 +676,9 @@ onMounted(loadLists);
 .todo-title--complete {
   text-decoration: line-through;
   opacity: 0.7;
+}
+
+.todo-due--overdue {
+  color: rgb(var(--v-theme-error));
 }
 </style>

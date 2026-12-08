@@ -7,6 +7,7 @@ import {
 
 const Todo = db.todo;
 const TITLE_MAX = 255;
+const DUE_DATE_MESSAGE = "Due date must be a valid date in YYYY-MM-DD format.";
 
 const exports = {};
 
@@ -33,6 +34,36 @@ function readTitle(body) {
   }
 
   return { title };
+}
+
+function isCalendarDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function readDueDate(body) {
+  if (!Object.prototype.hasOwnProperty.call(body ?? {}, "dueDate")) {
+    return { omitted: true };
+  }
+
+  if (body.dueDate === null) {
+    return { dueDate: null };
+  }
+
+  if (typeof body.dueDate !== "string" || !isCalendarDate(body.dueDate)) {
+    return { error: DUE_DATE_MESSAGE };
+  }
+
+  return { dueDate: body.dueDate };
 }
 
 exports.findByList = async (req, res) => {
@@ -72,6 +103,11 @@ exports.create = async (req, res) => {
     return res.status(400).send({ message: parsed.error });
   }
 
+  const due = readDueDate(req.body);
+  if (due.error) {
+    return res.status(400).send({ message: due.error });
+  }
+
   try {
     const list = await getAccessibleListOrNull(req, listId);
     if (!list) {
@@ -83,6 +119,7 @@ exports.create = async (req, res) => {
       listId: list.id,
       userId: req.user.id,
       completed: false,
+      dueDate: due.omitted ? null : due.dueDate,
     });
     logger.info(`Todo created: ${todo.id} on list ${list.id}`);
     return res.status(201).send(todo);
@@ -100,8 +137,12 @@ exports.update = async (req, res) => {
 
   const hasTitle = Object.prototype.hasOwnProperty.call(req.body ?? {}, "title");
   const hasCompleted = Object.prototype.hasOwnProperty.call(req.body ?? {}, "completed");
+  const due = readDueDate(req.body);
+  if (due.error) {
+    return res.status(400).send({ message: due.error });
+  }
 
-  if (!hasTitle && !hasCompleted) {
+  if (!hasTitle && !hasCompleted && due.omitted) {
     return res.status(400).send({ message: "Todo title is required." });
   }
 
@@ -129,6 +170,9 @@ exports.update = async (req, res) => {
     }
     if (hasCompleted) {
       todo.completed = req.body.completed;
+    }
+    if (!due.omitted) {
+      todo.dueDate = due.dueDate;
     }
     await todo.save();
     return res.send(todo);
