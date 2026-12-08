@@ -30,6 +30,18 @@ export const getAccessibleTodoOrNull = async (req, todoId) => {
 };
 
 /**
+ * Load a user only when the id is the authenticated user.
+ * Any other id returns null so callers can respond 404.
+ */
+export const getAccessibleUserOrNull = async (req, userId) => {
+  if (Number(userId) !== Number(req.user.id)) {
+    return null;
+  }
+  const row = await User.findByPk(req.user.id);
+  return row ?? null;
+};
+
+/**
  * Validates Authorization: Bearer <token> against the sessions table.
  * Sets req.user = { id, role } from the joined user row.
  */

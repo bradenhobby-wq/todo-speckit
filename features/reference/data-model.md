@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 identity tables, Feature 2 `lists`, and Feature 3 `todos`.
+**Status:** Feature 1 identity tables, Feature 2 `lists`, Feature 3 `todos`, and Feature 4 profile updates on `users`.
 
 ## Tables
 
@@ -14,9 +14,11 @@
 | `email` | STRING | Required, unique |
 | `username` | STRING(100) | Required, unique; stored lowercase |
 | `password` | STRING(255) | Required; bcrypt hash only; omitted by the default scope |
-| `role` | STRING(20) | Required; default `worker` |
+| `role` | STRING(20) | Required; default `worker`; not editable through the profile API |
 | `createdAt` | DATE | Sequelize timestamp |
 | `updatedAt` | DATE | Sequelize timestamp |
+
+Profile updates change `fName`, `lName`, `email`, and `username` on this table. `password` changes only when a new password is sent, and the stored value stays a bcrypt hash. No new tables.
 
 ### `sessions`
 
@@ -69,3 +71,4 @@
 | `lists` schema and owner read | Feature 1 |
 | List create, rename, and delete | Feature 2 |
 | `todos` | Feature 3 |
+| Profile updates on `users` | Feature 4 |

@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 auth, Feature 2 list CRUD, and Feature 3 todo items are implemented.
+**Status:** Features 1–4 are implemented: auth, lists, todos, and self-only profile updates.
 
 Base path: `/todo` (see `backend/server.js`).
 
@@ -24,6 +24,8 @@ Authenticated routes require `Authorization: Bearer <token>`. The token is a JWT
 | `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
 | `PUT` | `/todo/todos/:id` | Yes | Update an owned todo title and/or `completed` |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete an owned todo |
+| `GET` | `/todo/users/:id` | Yes | Authenticated user's own profile |
+| `PUT` | `/todo/users/:id` | Yes | Update the authenticated user's own profile |
 
 ### Register / login success
 
@@ -130,6 +132,31 @@ Body may include `title` and/or `completed` (`true` or `false`). `title` is trim
 | Missing or unowned todo | 404 | `Todo with id=<id> not found.` |
 | Missing or unowned parent list | 404 | `List with id=<id> not found.` |
 
+### `GET /todo/users/:id`
+
+`200` with `{ id, fName, lName, email, username, role, createdAt, updatedAt }` only when `:id` is the authenticated user. The password hash is never included. Any other id is `404` with `{ "message": "User with id=<id> not found." }`.
+
+### `PUT /todo/users/:id`
+
+Body: `fName`, `lName`, `email`, `username`, and optional `password`. Names and email are trimmed. Username is stored lowercase. `password` is omitted to leave the current hash unchanged; when present it must be at least 8 characters and is stored as a bcrypt hash. `role` in the body is ignored.
+
+`200` with the same profile shape as GET. Another user's id is `404`.
+
+### Profile errors
+
+| Case | Status | Message |
+|------|--------|---------|
+| Missing first name | 400 | `First name is required.` |
+| Missing last name | 400 | `Last name is required.` |
+| Missing email | 400 | `Email is required.` |
+| Invalid email format | 400 | `Enter a valid email address.` |
+| Missing username | 400 | `Username is required.` |
+| Password shorter than 8 characters | 400 | `Password must be at least 8 characters.` |
+| Duplicate username | 400 | `Username is already taken.` |
+| Duplicate email | 400 | `Email is already registered.` |
+| Non-numeric user id | 400 | `Invalid user id.` |
+| Another user's id | 404 | `User with id=<id> not found.` |
+
 ## Feature provenance
 
 | Area | Introduced |
@@ -138,4 +165,5 @@ Body may include `title` and/or `completed` (`true` or `false`). `title` is trim
 | Scoped `GET /todo/lists` (ownership proof for auth) | Feature 1 |
 | List create, rename, and delete | Feature 2 |
 | Todo items on an owned list | Feature 3 |
+| Self-only profile read and update | Feature 4 |
 | Health check | Starter shell |

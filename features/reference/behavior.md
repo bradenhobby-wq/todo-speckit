@@ -30,11 +30,16 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Client stores the login/register payload in `localStorage` key `user` | `Utils.setStore` | Feature 1 |
 | API calls send `Authorization: Bearer <token>` from that store | axios request interceptor | Feature 1 |
 | `401` or an Unauthorized message clears `user` and routes to login | axios response interceptor | Feature 1 |
-| Logout clears the server token, removes `user`, and routes to login | `POST /todo/logout` + `MenuBar` **Sign out** | Feature 1, moved to `MenuBar` in Feature 2 |
+| Logout clears the server token, removes `user`, and routes to login | `POST /todo/logout` + profile **Log out** | Feature 1; menu location changed in Feature 4 |
 | Signed-in users who open login are sent to home | `router.beforeEach` | Feature 1 |
 | Users without `user` in storage who open a non-auth route are sent to login | `router.beforeEach` | Feature 1 |
 | Login and register are full-screen and have no `MenuBar` | `App.vue` | Feature 1 |
-| `MenuBar` shows the signed-in user's name and **Sign out** | `MenuBar.vue` | Feature 2 |
+| `MenuBar` shows a user icon that opens a profile dropdown with full name, username, email, **Edit Profile**, and **Log out** | `MenuBar.vue` | Feature 4 |
+| The menu bar has no standalone **Sign out** button | `MenuBar.vue` | Feature 4 |
+| A profile save updates `localStorage` key `user` and dispatches `user-logged-in` | `MenuBar.vue` | Feature 4 |
+| Profile edits use the same email rules as registration | `emailRules` | Feature 4 |
+| A user can read and update only their own profile; another id is `404` | `getAccessibleUserOrNull` | Feature 4 |
+| Usernames are stored lowercase; an omitted password leaves the hash unchanged | `user.controller.js` | Feature 4 |
 
 ## Ownership
 
@@ -67,3 +72,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | List read isolation | Feature 1 |
 | List create, rename, delete, and the lists dashboard | Feature 2 |
 | Todo items, completion, and list-delete cascade | Feature 3 |
+| Profile dropdown, edit profile, and single logout entry | Feature 4 |
