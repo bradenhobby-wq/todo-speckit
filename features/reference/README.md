@@ -29,4 +29,5 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Area | Introduced |
 |------|------------|
-| *(none yet)* | Add rows as features merge to `dev` |
+| Auth, sessions, login/register/home | Feature 1 |
+| Scoped list read (`GET /todo/lists`) | Feature 1 |
