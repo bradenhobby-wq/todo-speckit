@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 auth is implemented. List CRUD beyond a scoped read is Feature 2.
+**Status:** Feature 1 auth and Feature 2 list CRUD are implemented.
 
 Base path: `/todo` (see `backend/server.js`).
 
@@ -16,7 +16,10 @@ Authenticated routes require `Authorization: Bearer <token>`. The token is a JWT
 | `POST` | `/todo/register` | No | Create a user and session |
 | `POST` | `/todo/login` | No | Authenticate and return or reuse a session |
 | `POST` | `/todo/logout` | Yes | Clear the current session token |
-| `GET` | `/todo/lists` | Yes | Lists owned by `req.user.id` (read only; create/update/delete are Feature 2) |
+| `GET` | `/todo/lists` | Yes | Lists owned by `req.user.id`, ordered by name |
+| `POST` | `/todo/lists` | Yes | Create a list owned by `req.user.id` |
+| `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the caller |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the caller |
 
 ### Register / login success
 
@@ -65,10 +68,36 @@ Password hashes are never included.
 
 `200` with an array of `{ id, name, userId, createdAt, updatedAt }` for the caller only, ordered by `name` ascending. An empty list is `[]`.
 
+### `POST /todo/lists`
+
+Body: `{ "name": "Groceries" }`. Any `userId` in the body is ignored. `name` is trimmed.
+
+`201` with the created list object. `userId` is the authenticated user.
+
+### `PUT /todo/lists/:listId`
+
+Body: `{ "name": "Shopping" }`. `name` is trimmed. Ownership does not change.
+
+`200` with the updated list object.
+
+### `DELETE /todo/lists/:listId`
+
+`200` with `{ "message": "List deleted." }`.
+
+### List errors
+
+| Case | Status | Message |
+|------|--------|---------|
+| Empty or whitespace list name | 400 | `List name is required.` |
+| List name longer than 100 characters | 400 | `List name must be 100 characters or fewer.` |
+| Non-numeric `listId` | 400 | `Invalid list id.` |
+| Missing or unowned list | 404 | `List with id=<id> not found.` |
+
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | Register, login, logout, session bearer auth | Feature 1 |
 | Scoped `GET /todo/lists` (ownership proof for auth) | Feature 1 |
+| List create, rename, and delete | Feature 2 |
 | Health check | Starter shell |

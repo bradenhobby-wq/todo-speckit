@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 identity tables, plus a minimal `lists` table so authenticated reads can be scoped by user.
+**Status:** Feature 1 identity tables and the Feature 2 `lists` table.
 
 ## Tables
 
@@ -40,7 +40,7 @@
 | `createdAt` | DATE | Sequelize timestamp |
 | `updatedAt` | DATE | Sequelize timestamp |
 
-Feature 1 exposes this table only through `GET /todo/lists`. Creating and editing lists is Feature 2.
+`name` is trimmed before save and rejected when empty or longer than 100 characters. `userId` is set from the authenticated user on create and is never reassigned.
 
 ## Associations
 
@@ -52,4 +52,5 @@ Feature 1 exposes this table only through `GET /todo/lists`. Creating and editin
 | Area | Introduced |
 |------|------------|
 | `users`, `sessions` | Feature 1 |
-| `lists` (schema + owner read) | Feature 1 (CRUD in Feature 2) |
+| `lists` schema and owner read | Feature 1 |
+| List create, rename, and delete | Feature 2 |

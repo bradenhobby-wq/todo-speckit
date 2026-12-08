@@ -1,7 +1,6 @@
 /**
- * Minimal List model so Feature 1 authenticate tests can prove
- * session → req.user.id ownership on GET /todo/lists.
- * Full list CRUD ships in Feature 2.
+ * Named todo list owned by one user.
+ * userId is set from the authenticated session on create and never reassigned.
  */
 export default (sequelize, Sequelize) => {
   const List = sequelize.define("list", {

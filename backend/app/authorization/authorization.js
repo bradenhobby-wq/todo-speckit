@@ -3,7 +3,19 @@ import logger from "../config/logger.js";
 
 const Session = db.session;
 const User = db.user;
+const List = db.list;
 const Op = db.Sequelize.Op;
+
+/**
+ * Load a list only when it belongs to the authenticated user.
+ * Missing and unowned ids both return null so callers can respond 404.
+ */
+export const getAccessibleListOrNull = async (req, listId) => {
+  const row = await List.findOne({
+    where: { id: listId, userId: req.user.id },
+  });
+  return row ?? null;
+};
 
 /**
  * Validates Authorization: Bearer <token> against the sessions table.

@@ -30,11 +30,11 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Client stores the login/register payload in `localStorage` key `user` | `Utils.setStore` | Feature 1 |
 | API calls send `Authorization: Bearer <token>` from that store | axios request interceptor | Feature 1 |
 | `401` or an Unauthorized message clears `user` and routes to login | axios response interceptor | Feature 1 |
-| Logout clears the server token, removes `user`, and routes to login | `POST /todo/logout` + Home **Sign out** | Feature 1 |
+| Logout clears the server token, removes `user`, and routes to login | `POST /todo/logout` + `MenuBar` **Sign out** | Feature 1, moved to `MenuBar` in Feature 2 |
 | Signed-in users who open login are sent to home | `router.beforeEach` | Feature 1 |
 | Users without `user` in storage who open a non-auth route are sent to login | `router.beforeEach` | Feature 1 |
-| Login and register are full-screen and have no `MenuBar` | `App.vue`; `MenuBar` arrives in Feature 2 | Feature 1 |
-| Home shows **Welcome, {first name}** and a standalone **Sign out** button | `Home.vue` | Feature 1 |
+| Login and register are full-screen and have no `MenuBar` | `App.vue` | Feature 1 |
+| `MenuBar` shows the signed-in user's name and **Sign out** | `MenuBar.vue` | Feature 2 |
 
 ## Ownership
 
@@ -42,6 +42,12 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|-------------|------------|
 | Authenticated requests resolve one user as `req.user.id` | `authenticate` middleware | Feature 1 |
 | `GET /todo/lists` returns only rows with `userId = req.user.id`, sorted by name | `list.controller.js` | Feature 1 |
+| Create sets `userId` from `req.user.id` and ignores a body `userId` | `list.controller.js` | Feature 2 |
+| Rename and delete use `getAccessibleListOrNull`; another user's list is `404`, never `403` | `authorization.js` | Feature 2 |
+| List names are trimmed; empty names are `400` **List name is required.** | API and dashboard dialogs | Feature 2 |
+| Names longer than 100 characters are `400` **List name must be 100 characters or fewer.** | API; dashboard shows the message in an error alert | Feature 2 |
+| The home route is one lists view: **My Lists**, **+ New List**, row **Edit list** / **Delete list** actions | `Dashboard.vue` | Feature 2 |
+| Zero lists shows **No lists yet. Create your first list.** | `Dashboard.vue` | Feature 2 |
 | Missing or expired token on a protected route is `401` | `authenticate` | Feature 1 |
 
 ## Feature provenance
@@ -50,3 +56,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|------------|
 | Registration, session, route guard, auth copy | Feature 1 |
 | List read isolation | Feature 1 |
+| List create, rename, delete, and the lists dashboard | Feature 2 |
